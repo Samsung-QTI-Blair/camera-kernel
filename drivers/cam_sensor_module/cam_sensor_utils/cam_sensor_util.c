@@ -1028,6 +1028,8 @@ int32_t msm_camera_fill_vreg_params(
 				power_setting[i].seq_type);
 			return -EINVAL;
 		}
+		//+bug P86801AA1-1797, jiangzhongyuan.wt, ADD, 20230717, Fix c5590 DVDD power interference issue.
+		power_setting[i].valid_config = false;
 
 		switch (power_setting[i].seq_type) {
 		case SENSOR_VDIG:
@@ -1043,9 +1045,7 @@ int32_t msm_camera_fill_vreg_params(
 						soc_info->rgltr_min_volt[j],
 						soc_info->rgltr_max_volt[j],
 						power_setting[i].config_val)) {
-						soc_info->rgltr_min_volt[j] =
-						soc_info->rgltr_max_volt[j] =
-						power_setting[i].config_val;
+						power_setting[i].valid_config = true;
 					}
 					break;
 				}
@@ -1067,9 +1067,7 @@ int32_t msm_camera_fill_vreg_params(
 						soc_info->rgltr_min_volt[j],
 						soc_info->rgltr_max_volt[j],
 						power_setting[i].config_val)) {
-						soc_info->rgltr_min_volt[j] =
-						soc_info->rgltr_max_volt[j] =
-						power_setting[i].config_val;
+						power_setting[i].valid_config = true;
 					}
 					break;
 				}
@@ -1116,9 +1114,7 @@ int32_t msm_camera_fill_vreg_params(
 						soc_info->rgltr_min_volt[j],
 						soc_info->rgltr_max_volt[j],
 						power_setting[i].config_val)) {
-						soc_info->rgltr_min_volt[j] =
-						soc_info->rgltr_max_volt[j] =
-						power_setting[i].config_val;
+						power_setting[i].valid_config = true;
 					}
 					break;
 				}
@@ -1140,9 +1136,7 @@ int32_t msm_camera_fill_vreg_params(
 						soc_info->rgltr_min_volt[j],
 						soc_info->rgltr_max_volt[j],
 						power_setting[i].config_val)) {
-						soc_info->rgltr_min_volt[j] =
-						soc_info->rgltr_max_volt[j] =
-						power_setting[i].config_val;
+						power_setting[i].valid_config = true;
 					}
 
 					break;
@@ -1166,9 +1160,7 @@ int32_t msm_camera_fill_vreg_params(
 						soc_info->rgltr_min_volt[j],
 						soc_info->rgltr_max_volt[j],
 						power_setting[i].config_val)) {
-						soc_info->rgltr_min_volt[j] =
-						soc_info->rgltr_max_volt[j] =
-						power_setting[i].config_val;
+						power_setting[i].valid_config = true;
 					}
 					break;
 				}
@@ -1190,13 +1182,12 @@ int32_t msm_camera_fill_vreg_params(
 						soc_info->rgltr_min_volt[j],
 						soc_info->rgltr_max_volt[j],
 						power_setting[i].config_val)) {
-						soc_info->rgltr_min_volt[j] =
-						soc_info->rgltr_max_volt[j] =
-						power_setting[i].config_val;
+						power_setting[i].valid_config = true;
 					}
 					break;
 				}
 			}
+		//-bug P86801AA1-1797, jiangzhongyuan.wt, ADD, 20230717, Fix c5590 DVDD power interference issue.
 			if (j == num_vreg)
 				power_setting[i].seq_val = INVALID_VREG;
 			break;
@@ -2041,6 +2032,11 @@ int cam_sensor_core_power_up(struct cam_sensor_power_ctrl_t *ctrl,
 	struct cam_sensor_power_setting *power_setting = NULL;
 	struct msm_camera_gpio_num_info *gpio_num_info = NULL;
 
+	//+bug P86801AA1-1797, jiangzhongyuan.wt, ADD, 20230717, Fix c5590 DVDD power interference issue.
+	uint32_t                             seq_min_volt = 0;
+	uint32_t                             seq_max_volt = 0;
+	//-bug P86801AA1-1797, jiangzhongyuan.wt, ADD, 20230717, Fix c5590 DVDD power interference issue.
+
 	CAM_DBG(CAM_SENSOR, "Enter");
 	if (!ctrl) {
 		CAM_ERR(CAM_SENSOR, "Invalid ctrl handle");
@@ -2220,13 +2216,48 @@ int cam_sensor_core_power_up(struct cam_sensor_power_ctrl_t *ctrl,
 					goto power_up_failed;
 				}
 
+				//+bug P86801AA1-1797, jiangzhongyuan.wt, ADD, 20230717, Fix c5590 DVDD power interference issue.
+				//+P86801AA1 huangxiaofeng.wt,ADD,2023/08/01, Added the status of the front camera, fixed the issue of using front and rear shots together
+				if (power_setting->valid_config) {
+					if(cam_sensor_id_stats_front.cam_stats == CAM_STATS_TURE){
+						if(cam_sensor_id_stats_front.last_voltage == CAM_VOLTAGE_W11_1200000){
+							seq_min_volt = CAM_VOLTAGE_W11_1200000;
+							seq_max_volt = CAM_VOLTAGE_W11_1200000;
+							cam_sensor_id_stats_rear.last_voltage = CAM_VOLTAGE_W11_1200000;
+						}else{
+							seq_min_volt = CAM_VOLTAGE_W11_1300000;
+							seq_max_volt = CAM_VOLTAGE_W11_1300000;
+							cam_sensor_id_stats_rear.last_voltage = CAM_VOLTAGE_W11_1300000;
+						}
+					}else if(cam_sensor_id_stats_rear.cam_stats == CAM_STATS_TURE){
+						if(cam_sensor_id_stats_rear.last_voltage == CAM_VOLTAGE_W11_1300000){
+							seq_min_volt = CAM_VOLTAGE_W11_1300000;
+							seq_max_volt = CAM_VOLTAGE_W11_1300000;
+							cam_sensor_id_stats_front.last_voltage = CAM_VOLTAGE_W11_1300000;
+						}else{
+							seq_min_volt = CAM_VOLTAGE_W11_1200000;
+							seq_max_volt = CAM_VOLTAGE_W11_1200000;
+							cam_sensor_id_stats_front.last_voltage = CAM_VOLTAGE_W11_1200000;
+					   }
+					}else{
+						seq_min_volt = power_setting->config_val;
+						seq_max_volt = power_setting->config_val;
+						cam_sensor_id_stats_front.last_voltage = power_setting->config_val;
+						cam_sensor_id_stats_rear.last_voltage = power_setting->config_val;
+					}
+				//-P86801AA1 huangxiaofeng.wt,ADD,2023/08/01, Added the status of the front camera, fixed the issue of using front and rear shots together
+				} else {
+					seq_min_volt = soc_info->rgltr_min_volt[vreg_idx];
+					seq_max_volt = soc_info->rgltr_max_volt[vreg_idx];
+				}
 				rc =  cam_soc_util_regulator_enable(
 					soc_info->rgltr[vreg_idx],
 					soc_info->rgltr_name[vreg_idx],
-					soc_info->rgltr_min_volt[vreg_idx],
-					soc_info->rgltr_max_volt[vreg_idx],
+					seq_min_volt,
+					seq_max_volt,
 					soc_info->rgltr_op_mode[vreg_idx],
 					soc_info->rgltr_delay[vreg_idx]);
+				//-bug P86801AA1-1797, jiangzhongyuan.wt, ADD, 20230717, Fix c5590 DVDD power interference issue.
 				if (rc) {
 					CAM_ERR(CAM_SENSOR,
 						"Reg Enable failed for %s",

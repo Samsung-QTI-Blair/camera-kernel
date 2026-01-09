@@ -383,6 +383,7 @@ struct cam_sensor_power_setting {
 	long config_val;
 	unsigned short delay;
 	void *data[10];
+	bool valid_config; //bug P86801AA1-1797, jiangzhongyuan.wt, ADD, 20230717, Fix c5590 DVDD power interference issue.
 };
 
 struct cam_sensor_board_info {
