@@ -36,7 +36,9 @@
 
 /* Mask to enable skew calibration registers */
 #define SKEW_CAL_MASK 0x2
-
+//+huangxiaofeng.wt, add, 2023.06.26, fix oepn secure camera
+#define WT_P86801
+//-huangxiaofeng.wt, add, 2023.06.26, fix oepn secure camera
 static DEFINE_MUTEX(active_csiphy_cnt_mutex);
 
 static int csiphy_dump;
@@ -219,7 +221,16 @@ static int32_t cam_csiphy_update_secure_info(
 		CAM_CSIPHY_MAX_DPHY_LANES + CAM_CSIPHY_MAX_CPHY_LANES;
 		break;
 	}
-
+//+ huangxiaofeng.wt, add, 2023.06.26, fix oepn secure camera
+#ifdef WT_P86801
+	if (csiphy_dev->soc_info.index < MAX_PHY_MSK_PER_REG) {
+		csiphy_dev->csiphy_info[index].csiphy_cpas_cp_reg_mask =
+			0xf << 24;
+	} else {
+		csiphy_dev->csiphy_info[index].csiphy_cpas_cp_reg_mask =
+			0xf<< 24;
+	}
+#else
 	if (csiphy_dev->soc_info.index < MAX_PHY_MSK_PER_REG) {
 		csiphy_dev->csiphy_info[index].csiphy_cpas_cp_reg_mask =
 			adj_lane_mask <<
@@ -234,7 +245,8 @@ static int32_t cam_csiphy_update_secure_info(
 			(!csiphy_dev->csiphy_info[index].csiphy_3phase) *
 			(CAM_CSIPHY_MAX_CPHY_LANES));
 	}
-
+#endif
+//- huangxiaofeng.wt, add, 2023.06.26, fix oepn secure camera
 	CAM_DBG(CAM_CSIPHY, "csi phy idx:%d, cp_reg_mask:0x%lx",
 		csiphy_dev->soc_info.index,
 		csiphy_dev->csiphy_info[index].csiphy_cpas_cp_reg_mask);
