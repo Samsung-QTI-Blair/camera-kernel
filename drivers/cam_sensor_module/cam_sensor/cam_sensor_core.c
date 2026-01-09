@@ -12,6 +12,9 @@
 #include "cam_trace.h"
 #include "cam_common_util.h"
 #include "cam_packet_util.h"
+//+bug P86801AA1-1797, qinduilin.wt, ADD, 20230427, P86801AA1 camera bringup.
+#include <linux/hardware_info.h>
+//-bug P86801AA1-1797, qinduilin.wt, ADD, 20230427, P86801AA1 camera bringup.
 
 //+P86801AA1 huangxiaofeng.wt,ADD,2023/08/01, Added the status of the front camera, fixed the issue of using front and rear shots together
 extern struct cam_sensor_id_stats cam_sensor_id_stats_front;
@@ -842,6 +845,30 @@ int cam_sensor_match_id(struct cam_sensor_ctrl_t *s_ctrl)
 				chipid, slave_info->sensor_id);
 		return -ENODEV;
 	}
+	//+bug P86801AA1-1797, qinduilin.wt, ADD, 20230427, P86801AA1 camera bringup.
+	if (chipid == 0x4608) {
+		hardwareinfo_set_prop(HARDWARE_BACK_CAM,"HI846-TRULY");
+		hardwareinfo_set_prop(HARDWARE_BACK_CAM_MOUDULE_ID,"TRULY");
+	} else if (chipid == 0x0803) {
+		hardwareinfo_set_prop(HARDWARE_BACK_CAM,"C8496-SHENGTAI");
+		hardwareinfo_set_prop(HARDWARE_BACK_CAM_MOUDULE_ID,"SHENGTAI");
+	} else if (chipid == 0x08a3) {
+		hardwareinfo_set_prop(HARDWARE_BACK_CAM,"GC08A3-CXT");
+		hardwareinfo_set_prop(HARDWARE_BACK_CAM_MOUDULE_ID,"CXT");
+	} else if (chipid == 0x0556) {
+		hardwareinfo_set_prop(HARDWARE_FRONT_CAM,"HI556-LCE");
+		hardwareinfo_set_prop(HARDWARE_FRONT_CAM_MOUDULE_ID,"LCE");
+	} else if (chipid == 0x0503) {
+		hardwareinfo_set_prop(HARDWARE_FRONT_CAM,"C5590-TXD");
+		hardwareinfo_set_prop(HARDWARE_FRONT_CAM_MOUDULE_ID,"TXD");
+	} else if (chipid == 0xee4b) {
+		hardwareinfo_set_prop(HARDWARE_FRONT_CAM,"SC520CS-TXD");
+		hardwareinfo_set_prop(HARDWARE_FRONT_CAM_MOUDULE_ID,"TXD");
+	} else if (chipid == 0x05a2) {
+		hardwareinfo_set_prop(HARDWARE_FRONT_CAM,"GC05A2-CXT");
+		hardwareinfo_set_prop(HARDWARE_FRONT_CAM_MOUDULE_ID,"CXT");
+	}
+	//-bug P86801AA1-1797, qinduilin.wt, ADD, 20230427, P86801AA1 camera bringup.
 	return rc;
 }
 
