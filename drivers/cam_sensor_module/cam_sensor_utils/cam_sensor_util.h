@@ -32,6 +32,26 @@
 #define QTIMER_MUL_FACTOR   10000
 #define QTIMER_DIV_FACTOR   192
 
+//+P86801AA1 huangxiaofeng.wt,ADD,2023/08/01, Added the status of the front camera, fixed the issue of using front and rear shots together
+#define CAM_STATS_TURE             1
+#define CAM_STATS_FALSE            0
+#define CAMERA_FRONT_W11_HI556     0x0556
+#define CAMERA_FRONT_W11_C5590     0x0503
+#define CAMERA_FRONT_W11_SC520CS   0xee4b
+#define CAMERA_REAR_W11_HI846      0x4608
+#define CAMERA_REAR_W11_c8496      0x0803
+#define CAMERA_REAR_W11_GC08A3     0x08a3
+#define CAM_VOLTAGE_W11_1300000    1300000
+#define CAM_VOLTAGE_W11_1200000    1200000
+#define CAMERA_FRONT_W11_GC05A2     0x05a2
+
+struct cam_sensor_id_stats {
+	int cam_id;
+	int cam_stats;
+	long last_voltage;
+};
+//-P86801AA1 huangxiaofeng.wt,ADD,2023/08/01, Added the status of the front camera, fixed the issue of using front and rear shots together
+
 int cam_get_dt_power_setting_data(struct device_node *of_node,
 	struct cam_hw_soc_info *soc_info,
 	struct cam_sensor_power_ctrl_t *power_info);
