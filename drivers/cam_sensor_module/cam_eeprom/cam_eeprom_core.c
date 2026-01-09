@@ -14,7 +14,11 @@
 #include "cam_common_util.h"
 #include "cam_packet_util.h"
 
+//P86801AA1-1797,lihuan1wingtech.com,add,20230512,add camera otp bring up code
+#include "eeprom_Cal_Data/eepromWriteInitParmsBeforeReadCalData.h"
+
 #define MAX_READ_SIZE  0x7FFFF
+#define EEPROM_DUMP_ENABLE 0
 
 /**
  * cam_eeprom_read_memory() - read map data into buffer
@@ -104,19 +108,52 @@ static int cam_eeprom_read_memory(struct cam_eeprom_ctrl_t *e_ctrl,
 		}
 
 		if (emap[j].mem.valid_size) {
-			rc = camera_io_dev_read_seq(&e_ctrl->io_master_info,
-				emap[j].mem.addr, memptr,
-				emap[j].mem.addr_type,
-				emap[j].mem.data_type,
-				emap[j].mem.valid_size);
-			if (rc < 0) {
-				CAM_ERR(CAM_EEPROM, "read failed rc %d",
-					rc);
-				return rc;
+			uint16_t sensor_id = 0;
+			char gc_read[3]={0};
+			if(eb_info->i2c_info.slave_addr == w11_sc520cs_front_txd_i2c_slave_addr){
+				camera_io_dev_read_seq(&e_ctrl->io_master_info, w11_sc520cs_front_txd_sensor_id_addr, gc_read,
+				CAMERA_SENSOR_I2C_TYPE_WORD, CAMERA_SENSOR_I2C_TYPE_BYTE,2);
+				sensor_id = (uint16_t)(gc_read[0]<<8|gc_read[1]);
 			}
-			memptr += emap[j].mem.valid_size;
+			if( sensor_id == w11_sc520cs_front_txd_sensor_id ){
+				if(0 == eeprom_memory_map_read_data_sc520cs(eb_info->i2c_info.slave_addr,emap[j],e_ctrl,memptr)){
+					CAM_DBG(CAM_EEPROM, "read otp data successfully");
+				} else {
+					rc = camera_io_dev_read_seq(&e_ctrl->io_master_info,
+					 emap[j].mem.addr, memptr,
+					 emap[j].mem.addr_type,
+					 emap[j].mem.data_type,
+					 emap[j].mem.valid_size);
+					if (rc < 0) {
+						CAM_ERR(CAM_EEPROM, "read failed rc %d",rc);
+						return rc;
+					}
+					memptr += emap[j].mem.valid_size;
+				}
+			}else{
+				if(0 == eeprom_memory_map_read_data(eb_info->i2c_info.slave_addr,emap[j],e_ctrl,memptr)){
+					CAM_DBG(CAM_EEPROM, "read otp data successfully");
+				} else {
+					rc = camera_io_dev_read_seq(&e_ctrl->io_master_info,
+					 emap[j].mem.addr, memptr,
+					 emap[j].mem.addr_type,
+					 emap[j].mem.data_type,
+					 emap[j].mem.valid_size);
+					if (rc < 0) {
+						CAM_ERR(CAM_EEPROM, "read failed rc %d",rc);
+						return rc;
+					}
+					memptr += emap[j].mem.valid_size;
+				}
+				if(0 == eeprom_memory_map_unint_para(eb_info->i2c_info.slave_addr,e_ctrl)){
+					CAM_DBG(CAM_EEPROM,"unint otp pata data successfully");
+				}else{
+					CAM_ERR(CAM_EEPROM,"unint otp pata data fail");
+				}
+			}
 		}
-
+//-bug P86801AA1-1797, jiangzhongyuan.wt, add, 2023.05.18, add sc520cs otp bring up
+//-P86801AA1-1797,lihuan1wingtech.com,add,20230512,add camera otp bring up code
 		if (emap[j].pageen.valid_size) {
 			i2c_reg_settings.addr_type = emap[j].pageen.addr_type;
 			i2c_reg_settings.data_type = emap[j].pageen.data_type;
@@ -1098,6 +1135,9 @@ static int32_t cam_eeprom_get_cal_data(struct cam_eeprom_ctrl_t *e_ctrl,
 	size_t                buf_size;
 	uint8_t               *read_buffer;
 	size_t                remain_len = 0;
+#if EEPROM_DUMP_ENABLE
+	uint32_t               print_i;
+#endif
 
 	io_cfg = (struct cam_buf_io_cfg *) ((uint8_t *)
 		&csl_packet->payload +
@@ -1151,6 +1191,13 @@ static int32_t cam_eeprom_get_cal_data(struct cam_eeprom_ctrl_t *e_ctrl,
 				e_ctrl->cal_data.num_data);
 			memcpy(read_buffer, e_ctrl->cal_data.mapdata,
 					e_ctrl->cal_data.num_data);
+			#if EEPROM_DUMP_ENABLE
+			CAM_ERR(CAM_EEPROM, "e_ctrl->cal_data.num_data: %d",
+					e_ctrl->cal_data.num_data);
+			for (print_i=0; print_i <e_ctrl->cal_data.num_data; print_i++)
+				CAM_ERR(CAM_EEPROM, "eeprom cali data  read_buffer[%d]: 0x%x",
+						print_i, read_buffer[print_i]);
+			#endif
 			cam_mem_put_cpu_buf(mem_handle);
 		} else {
 			CAM_ERR(CAM_EEPROM, "Invalid direction");
