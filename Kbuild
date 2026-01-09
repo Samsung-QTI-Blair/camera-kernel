@@ -238,6 +238,7 @@ camera-$(CONFIG_SPECTRA_SENSOR) += \
 	drivers/cam_sensor_module/cam_eeprom/cam_eeprom_dev.o \
 	drivers/cam_sensor_module/cam_eeprom/cam_eeprom_core.o  \
 	drivers/cam_sensor_module/cam_eeprom/cam_eeprom_soc.o \
+	drivers/cam_sensor_module/cam_eeprom/eeprom_Cal_Data/eepromWriteInitParmsBeforeReadCalData.o \
 	drivers/cam_sensor_module/cam_ois/cam_ois_dev.o \
 	drivers/cam_sensor_module/cam_ois/cam_ois_core.o \
 	drivers/cam_sensor_module/cam_ois/cam_ois_soc.o \
